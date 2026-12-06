@@ -97,17 +97,6 @@ const PM25 = [[15, '좋음', 'g1'], [35, '보통', 'g2'], [75, '나쁨', 'g3'], 
 const grade = (v, table) => (v == null ? null : table.find(([max]) => v <= max));
 const UVG = [[2, '낮음', 'g1'], [5, '보통', 'g2'], [7, '높음', 'g3'], [10, '매우높음', 'g4'], [Infinity, '위험', 'g5']];
 const ADG = [[25, '낮음', 'g1'], [50, '보통', 'g2'], [75, '높음', 'g3'], [Infinity, '매우높음', 'g4']];
-function outfit(t) {
-  if (t == null) return '–';
-  if (t >= 28) return '민소매, 반팔, 반바지, 원피스';
-  if (t >= 23) return '반팔, 얇은 셔츠, 반바지, 면바지';
-  if (t >= 20) return '얇은 가디건, 긴팔, 면바지, 청바지';
-  if (t >= 17) return '얇은 니트, 맨투맨, 가디건, 청바지';
-  if (t >= 12) return '자켓, 가디건, 야상, 스타킹';
-  if (t >= 9) return '트렌치코트, 야상, 니트';
-  if (t >= 5) return '코트, 가죽자켓, 히트텍, 니트';
-  return '패딩, 두꺼운 코트, 목도리, 기모제품';
-}
 
 // ── 데이터 ───────────────────────────────────────────────
 const cities = () => state.data?.cities ?? [];
@@ -241,20 +230,6 @@ function bindWeekly() {
   document.querySelectorAll('.weekly .d').forEach((a) => a.addEventListener('click', () => { state.tab = +a.dataset.tab; }));
 }
 
-function dustCard(c) {
-  if (c.air) {
-    const g10 = grade(c.air.pm10, PM10), g25 = grade(c.air.pm25, PM25);
-    return `<div class="card"><h2>미세먼지 <small>${esc(c.air.sido)} 평균</small></h2><div class="dust">
-      <div class="row"><span>미세먼지 PM10</span><span><b class="big">${c.air.pm10 ?? '–'}</b> ㎍/㎥ ${g10 ? `<span class="pill ${g10[2]}">${g10[1]}</span>` : ''}</span></div>
-      <div class="row"><span>초미세먼지 PM2.5</span><span><b class="big">${c.air.pm25 ?? '–'}</b> ㎍/㎥ ${g25 ? `<span class="pill ${g25[2]}">${g25[1]}</span>` : ''}</span></div>
-      <p class="muted">측정 ${esc(c.air.time)} · 측정소 ${c.air.stations}곳</p></div></div>`;
-  }
-  const ad = c.airDiffusion?.series?.[0];
-  const g = ad ? grade(ad.v, ADG) : null;
-  return `<div class="card"><h2>미세먼지 요약</h2><div class="dust">
-    ${g ? `<div class="row"><span>대기정체지수<br><small class="muted">높을수록 먼지가 쌓이기 쉬움</small></span><span class="pill ${g[2]}">${g[1]}</span></div>` : ''}
-    <p class="muted">실시간 미세먼지 수치는 에어코리아 <b>대기오염정보</b> 서비스 활용승인 후 자동으로 표시됩니다.</p></div></div>`;
-}
 
 // ── 1. 메인 화면 ─────────────────────────────────────────
 function viewHome() {
@@ -284,24 +259,55 @@ function viewHome() {
           <span>🌅 ${sun.rise} · 🌇 ${sun.set}</span>
         </div>
       </section>
+      ${fashionCard(c)}
       <section class="card"><h2>시간별 예보 <small>${c.hourlyBase ? `기상청 ${+c.hourlyBase.slice(8, 10)}시 발표` : ''}</small></h2>${hourlyStrip(c)}</section>
       <section class="card"><h2>주간 예보 <small>최대 10일 · 누르면 상세 예보</small></h2>${weeklyList(c)}</section>
     </div>
     <div class="side-stack">
-      ${dustCard(c)}
       ${lifeMini(c)}
       <div class="card"><h2>즐겨찾는 지역</h2>${favMini()}</div>
     </div>
   </div></div>`;
 }
+// ── 오늘의 패션 ─────────────────────────────────────────
+function fashionWeather(c) {
+  // 지금부터 12시간 동안의 날씨로 코디를 고릅니다
+  const hs = upcoming(c, 12);
+  const n = nowCondition(c);
+  const avg = (k) => { const a = hs.map((h) => h[k]).filter((v) => v != null); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; };
+  const temp = avg('tmp') ?? n.temp;
+  const wind = Math.max(n.wsd ?? 0, ...hs.map((h) => h.wsd ?? 0));
+  const reh = Math.round(avg('reh') ?? n.reh ?? 50);
+  const pop = Math.max(0, ...hs.map((h) => h.pop ?? 0));
+  const rain = (n.rain ?? false) || hs.some((h) => h.pty > 0);
+  const feel = temp != null && temp <= 10 && wind > 1.3
+    ? 13.12 + 0.6215 * temp - 11.37 * Math.pow(wind * 3.6, 0.16) + 0.3965 * temp * Math.pow(wind * 3.6, 0.16)
+    : temp;
+  return { temp: temp != null ? Math.round(temp * 10) / 10 : null, feel: feel != null ? Math.round(feel) : null, wind: Math.round(wind * 10) / 10, reh, pop, rain };
+}
+function fashionCard(c) {
+  if (!window.HanulFashion) return '';
+  const w = fashionWeather(c);
+  const lm = HanulFashion.pickLook(w, 'm'), lw = HanulFashion.pickLook(w, 'w');
+  const tips = [...new Set([...lm.tips, ...lw.tips])];
+  const person = (g, L, title) => `<figure class="fx-person">
+      <div class="fx-stage">${HanulFashion.fashionSVG(g, L, `${title} 코디: ${L.items.join(', ')}`)}</div>
+      <figcaption><b>${title}</b><ul>${L.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></figcaption></figure>`;
+  return `<section class="card fashion">
+    <div class="fx-head">
+      <div><h2>오늘의 패션 <span class="pill fx-band">${lm.band}</span></h2><p class="muted">${esc(c.name)} · 앞으로 12시간 날씨에 맞춘 코디</p></div>
+      <div class="fx-chips"><span>🌡️ 체감 ${T(w.feel)}</span><span>🌬️ ${w.wind}m/s</span><span>💧 ${w.reh}%</span><span>☔ ${w.pop}%</span></div>
+    </div>
+    <div class="fx-people">${person('m', lm, '남성')}${person('w', lw, '여성')}</div>
+    ${tips.length ? `<ul class="fx-tips">${tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+  </section>`;
+}
 function lifeMini(c) {
   const uv = c.uv?.series?.[0];
   const ug = uv ? grade(uv.v, UVG) : null;
-  const mm = todayMinMax(c);
   return `<div class="card"><h2>오늘의 생활 <a href="#/life" class="muted" style="font-size:13px">더보기</a></h2>
     <div class="dust">
       <div class="row"><span>자외선</span>${ug ? `<span class="pill ${ug[2]}">${uv.v} ${ug[1]}</span>` : '<span class="muted">–</span>'}</div>
-      <div class="row" style="align-items:flex-start"><span style="flex:none">옷차림</span><span style="text-align:right">${outfit(mm.max != null ? (mm.max + (mm.min ?? mm.max)) / 2 : null)}</span></div>
     </div></div>`;
 }
 function favMini() {
@@ -510,7 +516,6 @@ function viewLife() {
   const uvMax = c.uv?.series?.slice(0, 8).reduce((m, s) => Math.max(m, s.v), 0);
   const ad = c.airDiffusion?.series?.[0], ag = ad ? grade(ad.v, ADG) : null;
   const mm = todayMinMax(c);
-  const avgT = mm.max != null ? (mm.max + (mm.min ?? mm.max)) / 2 : nowCondition(c).temp;
   const fmtTm = (k) => (k ? `${+k.slice(4, 6)}월 ${+k.slice(6, 8)}일 ${k.slice(8, 10)}:${k.slice(10, 12)}` : '');
   const g10 = c.air ? grade(c.air.pm10, PM10) : null, g25 = c.air ? grade(c.air.pm25, PM25) : null;
   return `<div class="view"><div class="page-head"><h1>생활 정보</h1>${regionSwitch()}</div>
@@ -525,8 +530,8 @@ function viewLife() {
       ${ug ? `<div class="gauge"><div class="num">${uv.v}</div><div><span class="pill ${ug[2]}">${ug[1]}</span><br><span class="muted">오늘 최고 ${uvMax}</span></div></div>${scaleBar(UVG, ug)}
         <p class="muted" style="margin-top:10px">${uv.v >= 6 ? '한낮 외출 시 모자·선글라스·자외선 차단제를 꼭 챙기세요.' : uv.v >= 3 ? '외출 시 자외선 차단제를 바르세요.' : '자외선 걱정은 크지 않아요.'}</p>` : '<p class="muted">자료 없음</p>'}
     </section>
-    <section class="card"><h2>옷차림 지수 <small>평균 ${T(avgT)}</small></h2>
-      <p class="outfit">👕 ${outfit(avgT)}</p>
+    <section class="card"><h2>오늘의 패션 <a href="#/" class="muted" style="font-size:13px">코디 보기</a></h2>
+      ${(() => { const fw = fashionWeather(c); const lm = HanulFashion.pickLook(fw, 'm'), lw = HanulFashion.pickLook(fw, 'w'); return `<p class="outfit">👔 ${esc(lm.items.slice(0, 3).join(' · '))}</p><p class="outfit" style="margin-top:6px">👗 ${esc(lw.items.slice(0, 3).join(' · '))}</p>`; })()}
       <p class="muted" style="margin-top:10px">일교차 ${mm.max != null && mm.min != null ? Math.round(mm.max - mm.min) : '–'}°${mm.max - mm.min >= 10 ? ' — 일교차가 커요. 겉옷을 챙기세요.' : ''}</p>
     </section>
     <section class="card wide"><h2>기상 특보 <small>${w.tmFc ? `기상청 ${fmtTm(w.tmFc)} 발표` : ''}</small></h2>
