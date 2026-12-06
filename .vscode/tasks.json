@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "날씨 자료 받기 (npm run fetch)",
+      "type": "npm",
+      "script": "fetch",
+      "problemMatcher": []
+    },
+    {
+      "label": "미리보기 서버 실행 (npm run dev)",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "자료 받고 미리보기 (npm start)",
+      "type": "npm",
+      "script": "start",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}

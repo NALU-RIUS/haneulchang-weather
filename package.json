@@ -1,0 +1,13 @@
+{
+  "name": "haneulchang-weather",
+  "version": "1.0.0",
+  "description": "하늘창 — 현재 위치나 원하는 지역의 날씨를 한눈에 확인하는 웹사이트",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "fetch": "node scripts/fetch-weather.mjs",
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/fetch-weather.mjs && node scripts/serve.mjs"
+  }
+}

@@ -1,0 +1,11 @@
+# 인증키 — 절대 깃허브에 올리지 않음
+.env
+.env.*
+!.env.example
+
+# 자동으로 만들어지는 날씨 자료 (깃허브 Actions 가 배포할 때 새로 만듦)
+site/data/
+
+node_modules/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "날씨 자료 받기 (디버그)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/fetch-weather.mjs",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env"
+    },
+    {
+      "name": "하늘창 크롬에서 열기",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "preLaunchTask": "미리보기 서버 실행 (npm run dev)"
+    }
+  ]
+}

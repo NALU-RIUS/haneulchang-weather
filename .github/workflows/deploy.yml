@@ -1,0 +1,53 @@
+name: 날씨 자료 갱신 & 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '50 * * * *'   # 매시 50분(UTC 기준, 한국도 매시 50분) — 기상청 실황 발표 직후
+  workflow_dispatch:        # Actions 탭에서 직접 실행 가능
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 기상청 자료 받기 (인증키는 Secret 에서만 읽음)
+        env:
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+        run: node scripts/fetch-weather.mjs
+
+      - name: 인증키가 결과물에 섞이지 않았는지 확인
+        env:
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+        run: |
+          if grep -rqF "$SERVICE_KEY" site/; then
+            echo "::error::배포 파일에 인증키가 들어 있어 배포를 멈춥니다."
+            exit 1
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
