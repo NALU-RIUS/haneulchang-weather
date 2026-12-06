@@ -32,13 +32,15 @@ jobs:
       - name: 기상청 자료 받기 (인증키는 Secret 에서만 읽음)
         env:
           SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+          AIR_SERVICE_KEY: ${{ secrets.AIR_SERVICE_KEY }}   # 없으면 비워 둬도 됨
         run: node scripts/fetch-weather.mjs
 
       - name: 인증키가 결과물에 섞이지 않았는지 확인
         env:
           SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+          AIR_SERVICE_KEY: ${{ secrets.AIR_SERVICE_KEY }}
         run: |
-          if grep -rqF "$SERVICE_KEY" site/; then
+          if grep -rqF "$SERVICE_KEY" site/ || { [ -n "$AIR_SERVICE_KEY" ] && grep -rqF "$AIR_SERVICE_KEY" site/; }; then
             echo "::error::배포 파일에 인증키가 들어 있어 배포를 멈춥니다."
             exit 1
           fi

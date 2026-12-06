@@ -47,6 +47,7 @@
 2. 저장소 **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `SERVICE_KEY`
    - Secret: 공공데이터포털 인증키(Decoding)
+   - (선택) 미세먼지용 키가 따로 있으면 `AIR_SERVICE_KEY` 도 같은 방법으로 추가 — 없으면 `SERVICE_KEY` 를 씁니다.
 3. 저장소 **Settings → Pages → Build and deployment → Source** 를 **GitHub Actions** 로 바꿉니다.
 4. **Actions** 탭 → `날씨 자료 갱신 & 배포` → **Run workflow** 를 누릅니다.
 5. 끝나면 `https://<아이디>.github.io/<저장소이름>/` 에서 열립니다. 이후 매시간 자동 갱신됩니다.

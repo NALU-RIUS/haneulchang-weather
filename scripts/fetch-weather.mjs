@@ -10,6 +10,8 @@ import { REGIONS, toGrid } from './regions.mjs';
 
 if (existsSync('.env') && typeof process.loadEnvFile === 'function') process.loadEnvFile('.env');
 const KEY = (process.env.SERVICE_KEY || '').trim();
+// 에어코리아(미세먼지)용 키 — 따로 받은 키가 있으면 AIR_SERVICE_KEY 에, 없으면 SERVICE_KEY 를 그대로 사용
+const AIR_KEY = (process.env.AIR_SERVICE_KEY || '').trim() || KEY;
 if (!KEY) {
   console.error('❌ SERVICE_KEY 환경변수가 없습니다. .env 파일 또는 깃허브 Secret 을 확인하세요.');
   process.exit(1);
@@ -53,9 +55,9 @@ function midCandidates(now) {
 // ── API 호출 ────────────────────────────────────────────────
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let calls = 0;
-async function api(path, params, { tries = 3 } = {}) {
+async function api(path, params, { tries = 3, key = KEY } = {}) {
   const qs = new URLSearchParams({ ...params });
-  const url = `${BASE}${path}?serviceKey=${encodeURIComponent(KEY)}&${qs}`;
+  const url = `${BASE}${path}?serviceKey=${encodeURIComponent(key)}&${qs}`;
   for (let i = 0; i < tries; i++) {
     calls++;
     try {
@@ -206,11 +208,12 @@ async function getLiving(op, areaNo) {
 
 // 미세먼지 (에어코리아 대기오염정보) — 활용신청이 되어 있을 때만 동작
 const airBySido = new Map();
+let airWarned = 0;
 async function getAirSido(sido) {
   if (airBySido.has(sido)) return airBySido.get(sido);
   const p = api('/B552584/ArpltnInforInqireSvc/getCtprvnRltmMesureDnsty', {
     returnType: 'json', numOfRows: 200, pageNo: 1, sidoName: sido, ver: '1.0',
-  }, { tries: 2 });
+  }, { tries: 2, key: AIR_KEY });
   airBySido.set(sido, p);
   return p;
 }
@@ -232,7 +235,7 @@ async function collect(region) {
     safe(`${region.name} 중기기온`, () => getMid('/1360000/MidFcstInfoService/getMidTa', region.midTa)),
     safe(`${region.name} 자외선`, () => getLiving('getUVIdxV5', region.areaNo)),
     safe(`${region.name} 대기정체`, () => getLiving('getAirDiffusionIdxV5', region.areaNo)),
-    safe(`${region.name} 미세먼지`, () => getAirSido(region.sido)),
+    getAirSido(region.sido).catch((e) => { if (!airWarned++) console.warn(`  ⚠ 미세먼지(에어코리아): ${e.message} — 활용신청·승인 상태를 확인하세요`); return null; }),
   ]);
   const today = ymd(now);
   // 자료가 6시간 미만인 마지막 날은 빼고 중기예보로 채웁니다
