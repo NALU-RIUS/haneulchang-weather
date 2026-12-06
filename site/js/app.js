@@ -259,13 +259,13 @@ function viewHome() {
           <span>🌅 ${sun.rise} · 🌇 ${sun.set}</span>
         </div>
       </section>
-      ${fashionCard(c)}
       <section class="card"><h2>시간별 예보 <small>${c.hourlyBase ? `기상청 ${+c.hourlyBase.slice(8, 10)}시 발표` : ''}</small></h2>${hourlyStrip(c)}</section>
       <section class="card"><h2>주간 예보 <small>최대 10일 · 누르면 상세 예보</small></h2>${weeklyList(c)}</section>
     </div>
     <div class="side-stack">
       ${lifeMini(c)}
       <div class="card"><h2>즐겨찾는 지역</h2>${favMini()}</div>
+      ${fashionCard(c)}
     </div>
   </div></div>`;
 }

@@ -133,8 +133,14 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 20
 .fx-person ul { padding-left: 1.1em; display: grid; gap: 3px; font-size: 14px; color: #334155; }
 .fx-tips { list-style: none; margin-top: 12px; display: grid; gap: 6px; }
 .fx-tips li { background: var(--card); border-left: 4px solid var(--blue); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
-@media (max-width: 900px) { .fx-people { grid-template-columns: 1fr; } }
-@media (max-width: 420px) { .fx-person { grid-template-columns: 1fr 1fr; } }
+/* 오른쪽 칸(사이드)용 세로 배치 */
+.side-stack .fashion { padding: 16px; }
+.side-stack .fx-head { flex-direction: column; gap: 8px; }
+.side-stack .fx-people { grid-template-columns: 1fr 1fr; gap: 8px; }
+.side-stack .fx-person { grid-template-columns: 1fr; gap: 6px; padding: 8px; align-items: start; }
+.side-stack .fx-stage svg { max-height: 220px; }
+.side-stack .fx-person ul { font-size: 13px; }
+.side-stack .fx-tips li { font-size: 13px; padding: 6px 10px; }
 
 /* ── 상세 예보 ─────────────────────────────── */
 .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 4px; }
